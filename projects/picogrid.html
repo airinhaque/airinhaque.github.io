@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ECG circuit board and hot swap load switch | Airin Haque</title>
+  <meta name="description" content="I designed an electrocardiogram (ECG) circuit board in Altium and hand-soldered its surface-mount components with flux. To test it, I measured my lab partner&#x27;s heartbeat through the board and analysed the signal on an oscilloscope.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 2c4 4 6 9 6 15v6h-12v-6c0-6 2-11 6-15z' fill='%231C67E3'/><path d='M10 19l-4 7h4zM22 19l4 7h-4z' fill='%23FC3D21'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <a class="wordmark" href="../index.html#top">Airin Haque</a>
+    <nav aria-label="Main">
+      <a href="../index.html#projects">Projects</a>
+      <a href="../index.html#academics">Academics</a>
+      <a href="../index.html#awards">Awards</a>
+      <a href="../index.html#cad">CAD</a>
+      <a href="https://www.instagram.com/alepha.studio/" target="_blank" rel="noopener">Art</a>
+      <a href="../index.html#contact">Contact</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <article class="post report-page">
+      <a class="back" href="../index.html#picogrid">Back to Projects</a>
+      <p class="area">Project report</p>
+      <h1>ECG circuit board and hot swap load switch</h1>
+      <p class="post-lede">Designing, simulating, building and testing a circuit board that records the heart's electrical signal.</p>
+      <div class="post-cover"><figure><button class="zoom" type="button" aria-label="Enlarge: The finished ECG board"><img src="../images/pcb-final.jpg" alt="The finished ECG board" width="1050" height="1400" loading="lazy" decoding="async"></button><figcaption>The finished ECG board</figcaption></figure></div>
+
+      <dl class="facts">
+        <div><dt>Where</dt><dd>NYU Abu Dhabi, fall 2024 (ECG board); Picogrid, Los Angeles, summer 2024 (hot swap switch)</dd></div>
+        <div><dt>Tools</dt><dd>Cadence and Altium Designer (ECG); LTspice and KiCad (hot swap switch)</dd></div>
+        <div><dt>Key parts</dt><dd>AD620 instrumentation amplifier, TLV521 op amps</dd></div>
+        <div><dt>Outcome</dt><dd>An assembled board that picked up a live heart signal</dd></div>
+      </dl>
+
+      <nav class="toc" aria-label="Contents">
+        <h2>Contents</h2>
+        <ol>
+          <li><a href="#summary">Summary</a></li>
+          <li><a href="#background">What an ECG measures</a></li>
+          <li><a href="#system">System design</a></li>
+          <li><a href="#amplifier">Instrumentation amplifier</a></li>
+          <li><a href="#filters">Filtering</a></li>
+          <li><a href="#noise">Rejecting noise: common mode, mismatch and the driven right leg</a></li>
+          <li><a href="#chain">The full ECG chain</a></li>
+          <li><a href="#pcb">PCB design in Altium</a></li>
+          <li><a href="#assembly">Assembly and soldering</a></li>
+          <li><a href="#testing">Testing on a live heart signal</a></li>
+          <li><a href="#problems">Problems and fixes</a></li>
+          <li><a href="#learned">What I learned</a></li>
+          <li><a href="#picogrid">At Picogrid: hot swap load switch</a></li>
+          <li><a href="#references">References</a></li>
+        </ol>
+      </nav>
+
+      <div class="report">
+
+      <section id="summary">
+        <h2>Summary</h2>
+        <p>An electrocardiogram (ECG) records the heart's electrical activity through electrodes on the skin. The signal is tiny, around 0.5 to 2 mV, and it sits underneath much larger interference from mains power. This project designs, simulates, lays out, builds and tests a circuit board that pulls that signal out cleanly.</p>
+        <p>The design starts from an instrumentation amplifier, adds active filters and a 50 Hz notch filter, and uses a driven-right-leg (DRL) circuit to cancel common-mode noise. Every stage was simulated in Cadence first. The board was then designed in Altium Designer, assembled by hand with hot air and a soldering iron, debugged, and tested by measuring my lab partner's heartbeat on an oscilloscope.</p>
+      </section>
+
+      <section id="background">
+        <h2>What an ECG measures</h2>
+        <p>Each heartbeat starts at the sinoatrial (SA) node, the heart's natural pacemaker. The impulse spreads across the atria, pauses briefly at the atrioventricular (AV) node so the ventricles can fill, then travels down the Bundle of His and the Purkinje fibres to contract the ventricles. As the heart muscle depolarises and repolarises, those electrical changes travel through the body's tissues and reach electrodes on the skin. This is called volume conduction.</p>
+        <p>The recorded waveform has three main parts:</p>
+        <ul>
+          <li><strong>P wave:</strong> the atria depolarising, just before they contract.</li>
+          <li><strong>QRS complex:</strong> the ventricles depolarising and contracting. It is sharp and strong, and it hides the atria repolarising at the same time.</li>
+          <li><strong>T wave:</strong> the ventricles repolarising, resetting for the next beat.</li>
+        </ul>
+        <p>Changes in the shape, size or timing of these waves help doctors find arrhythmias, heart attacks, atrial fibrillation, heart block, and heart rates that are too fast (tachycardia) or too slow (bradycardia). A wearable ECG makes that monitoring continuous instead of a short check in a clinic.</p>
+        <h3>Design requirements</h3>
+        <table class="spec">
+          <tbody>
+            <tr><th scope="row">Signal amplitude</th><td>About 0.5 to 2 mV</td></tr>
+            <tr><th scope="row">Useful bandwidth</th><td>About 0.05 to 100 Hz</td></tr>
+            <tr><th scope="row">Main interference</th><td>Mains hum: 50 Hz in the UAE, 60 Hz in the US. It reaches every electrode equally, as a common-mode signal, and can be larger than the ECG itself.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="system">
+        <h2>System design</h2>
+        <p>The signal passes through four stages. A feedback loop from the amplifier back to the body cancels the interference at its source.</p>
+        <ol class="chain">
+          <li><strong>Electrodes</strong><span>Left arm, right arm and right leg</span></li>
+          <li><strong>Instrumentation amplifier</strong><span>AD620; amplifies the difference between electrodes and rejects what they share</span></li>
+          <li><strong>Active filters</strong><span>High-pass and band-pass stages keep the ECG band</span></li>
+          <li><strong>50 Hz notch</strong><span>Active twin-T filter removes mains hum</span></li>
+          <li><strong>Output</strong><span>To the oscilloscope</span></li>
+        </ol>
+        <p class="chain-feedback"><strong>Feedback:</strong> the driven-right-leg circuit senses the common-mode voltage, inverts and amplifies it, and drives it back into the body through the right-leg electrode.</p>
+      </section>
+
+      <section id="amplifier">
+        <h2>Instrumentation amplifier</h2>
+        <p>An instrumentation amplifier is three op amps working together: two input buffers and a difference amplifier. It gives a high input impedance, a precise gain, and strong rejection of signals common to both inputs. That makes it the standard front end for an ECG.</p>
+        <div class="eq">A<sub>v</sub> = V<sub>o</sub> / (V<sub>2</sub> − V<sub>1</sub>) = (1 + 2R<sub>1</sub> / R<sub>g</sub>) × (R<sub>3</sub> / R<sub>2</sub>)</div>
+        <p>Setting R<sub>2</sub> = R<sub>3</sub> keeps the amplifier balanced and simplifies the gain to A<sub>v</sub> = 1 + 2R<sub>1</sub>/R<sub>g</sub>. The gain can then be changed with a single resistor, R<sub>g</sub>.</p>
+        <h3>Choosing resistor values</h3>
+        <p>For a gain of 50 V/V, R<sub>1</sub> = 49 kΩ, R<sub>g</sub> = 2 kΩ and R<sub>2</sub> = R<sub>3</sub> = 10 kΩ. To make the gain adjustable, I fixed every other resistor at 100 kΩ and solved R<sub>g</sub> = 2R<sub>1</sub> / (A<sub>v</sub> − 1) for gains from 20 to 200 V/V:</p>
+        <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th scope="row">Gain (V/V)</th><th>20</th><th>40</th><th>60</th><th>80</th><th>100</th><th>120</th><th>140</th><th>160</th><th>180</th><th>200</th></tr></thead>
+          <tbody><tr><th scope="row">R<sub>g</sub> (kΩ)</th><td>10.5</td><td>5.13</td><td>3.39</td><td>2.53</td><td>2.02</td><td>1.68</td><td>1.44</td><td>1.26</td><td>1.12</td><td>1.00</td></tr></tbody>
+        </table>
+        </div>
+        <h3>Simulation</h3>
+        <p>I built the amplifier in Cadence with every net labelled, wrapped it as a reusable symbol, and drove it with two opposite-phase sine waves of 0.25 mV each, a 0.5 mV differential input. The output peaked at 49.95 mV, a simulated gain of 99.9 V/V against a target of 100 V/V.</p>
+        <div class="rfig-pair"><figure class="rfig"><button class="zoom" type="button" aria-label="Enlarge: Instrumentation amplifier schematic in Cadence"><img src="../images/ecg/ia-schematic.jpg" alt="Instrumentation amplifier schematic in Cadence" width="1353" height="701" loading="lazy" decoding="async"></button><figcaption>Instrumentation amplifier schematic in Cadence</figcaption></figure><figure class="rfig"><button class="zoom" type="button" aria-label="Enlarge: Output for the 100 V/V design: 49.95 mV peak from a 0.5 mV differential input"><img src="../images/ecg/ia-gain100-output.jpg" alt="Output for the 100 V/V design: 49.95 mV peak from a 0.5 mV differential input" width="990" height="634" loading="lazy" decoding="async"></button><figcaption>Output for the 100 V/V design: 49.95 mV peak from a 0.5 mV differential input</figcaption></figure></div>
+      </section>
+
+      <section id="filters">
+        <h2>Filtering</h2>
+        <h3>Active high-pass filter</h3>
+        <p>I derived the transfer function by hand. The pass-band gain is set by the resistor ratio, and the cut-off frequency by one resistor and capacitor:</p>
+        <div class="eq">A<sub>v</sub> = −R<sub>2</sub> / R<sub>1</sub> &nbsp;&nbsp;&nbsp; f<sub>c</sub> = 1 / (2πR<sub>1</sub>C)</div>
+        <p>The design target for this exercise was a 1.2 kHz cut-off with a pass-band gain of 50 V/V. The Cadence simulation matched the calculated cut-off and gain.</p>
+        <div class="rfig-pair"><figure class="rfig"><button class="zoom" type="button" aria-label="Enlarge: Hand derivation of the high-pass transfer function"><img src="../images/ecg/hpf-derivation.jpg" alt="Hand derivation of the high-pass transfer function" width="1449" height="1600" loading="lazy" decoding="async"></button><figcaption>Hand derivation of the high-pass transfer function</figcaption></figure><figure class="rfig"><button class="zoom" type="button" aria-label="Enlarge: Simulated high-pass response, with the cut-off frequency marked"><img src="../images/ecg/hpf-response.jpg" alt="Simulated high-pass response, with the cut-off frequency marked" width="986" height="593" loading="lazy" decoding="async"></button><figcaption>Simulated high-pass response, with the cut-off frequency marked</figcaption></figure></div>
+        <h3>Active band-pass filter</h3>
+        <p>Combining a high-pass and a low-pass section gives a band-pass filter that keeps a chosen band of frequencies. Again I derived the transfer function by hand and checked the pass band and gain in simulation; both matched the calculations.</p>
+        <div class="rfig-pair"><figure class="rfig"><button class="zoom" type="button" aria-label="Enlarge: Band-pass filter circuit"><img src="../images/ecg/bpf-circuit.jpg" alt="Band-pass filter circuit" width="1600" height="848" loading="lazy" decoding="async"></button><figcaption>Band-pass filter circuit</figcaption></figure><figure class="rfig"><button class="zoom" type="button" aria-label="Enlarge: Simulated band-pass response with both cut-off frequencies marked"><img src="../images/ecg/bpf-response.jpg" alt="Simulated band-pass response with both cut-off frequencies marked" width="1600" height="1036" loading="lazy" decoding="async"></button><figcaption>Simulated band-pass response with both cut-off frequencies marked</figcaption></figure></div>
+        <h3>50 Hz notch filter</h3>
+        <p>Mains power in the UAE runs at 50 Hz, right inside the ECG band, so a plain low-pass filter can't remove it. An active twin-T notch filter cuts a narrow band around 50 Hz and leaves the rest of the signal alone.</p>
+        <div class="rfig-pair"><figure class="rfig"><button class="zoom" type="button" aria-label="Enlarge: Active twin-T notch filter"><img src="../images/ecg/notch-schematic.jpg" alt="Active twin-T notch filter" width="1529" height="831" loading="lazy" decoding="async"></button><figcaption>Active twin-T notch filter</figcaption></figure><figure class="rfig"><button class="zoom" type="button" aria-label="Enlarge: Simulated notch response with the deep dip at 50 Hz"><img src="../images/ecg/notch-response.jpg" alt="Simulated notch response with the deep dip at 50 Hz" width="993" height="635" loading="lazy" decoding="async"></button><figcaption>Simulated notch response with the deep dip at 50 Hz</figcaption></figure></div>
+      </section>
+
+      <section id="noise">
+        <h2>Rejecting noise: common mode, mismatch and the driven right leg</h2>
+        <p>This is the core problem of any ECG. The interference is often larger than the heart signal, so the amplifier has to ignore what both electrodes share and amplify only their difference. How well it does that is its common-mode rejection ratio (CMRR): the differential gain divided by the common-mode gain, usually given in decibels. The higher the CMRR, the cleaner the signal.</p>
+
+        <h3>A gain of 1,000 V/V</h3>
+        <p>I redesigned the amplifier for 1,000 V/V with R<sub>1</sub> = R<sub>2</sub> = R<sub>3</sub> = 100 kΩ and R<sub>g</sub> = 200.2 Ω. The test bench used two opposite-phase 1 kHz sine waves of 0.025 mV, a 10 pF load, and op amps with a gain of 10<sup>6</sup>, a gain-bandwidth of 100 MHz, 1 pA input bias current and 10<sup>12</sup> Ω input impedance. The output measured about 48.5 mV from a 48 µV differential input, roughly 1,010 V/V.</p>
+
+        <h3>Adding a common-mode signal</h3>
+        <p>With a large common-mode signal added to both inputs, the output stayed at about 48 mV. The amplifier rejected the common-mode signal and kept a gain of about 1,000 V/V.</p>
+
+        <h3>Adding a 10% mismatch</h3>
+        <p>Real resistors are never perfect. Making just one R<sub>2</sub> 10% higher than the other raised the output to about 88 mV, an apparent gain of 1,760 V/V. The extra came from the common-mode signal leaking through. A small mismatch in components is enough to break common-mode rejection.</p>
+        <div class="rfig-pair"><figure class="rfig"><button class="zoom" type="button" aria-label="Enlarge: Test bench with one R2 set 10% higher"><img src="../images/ecg/cm-mismatch-bench.jpg" alt="Test bench with one R2 set 10% higher" width="1588" height="833" loading="lazy" decoding="async"></button><figcaption>Test bench with one R2 set 10% higher</figcaption></figure><figure class="rfig"><button class="zoom" type="button" aria-label="Enlarge: Output with the mismatch: common-mode signal leaking through"><img src="../images/ecg/cm-mismatch-output.jpg" alt="Output with the mismatch: common-mode signal leaking through" width="982" height="629" loading="lazy" decoding="async"></button><figcaption>Output with the mismatch: common-mode signal leaking through</figcaption></figure></div>
+
+        <h3>Body model and the driven right leg</h3>
+        <p>To see how this plays out on a person, I built a body model that includes the interference coupling into the body from mains power, and compared three ways of handling the right-leg (DRL) node.</p>
+        <ul>
+          <li><strong>Floating DRL:</strong> the body has no reference potential. The output showed a square-like wave and random spikes, because the mismatched amplifier passed the interference through.</li>
+          <li><strong>DRL tied to ground:</strong> the random spikes disappeared, but the common-mode signal was still amplified and distorted the inputs.</li>
+          <li><strong>Active DRL circuit:</strong> the inputs became clean, out-of-phase sine waves, and the amplifier output dropped below the grounded case. More of the common-mode signal was being cancelled at the body.</li>
+        </ul>
+        <div class="rfig-pair"><figure class="rfig"><button class="zoom" type="button" aria-label="Enlarge: Floating DRL: square-like output with spikes"><img src="../images/ecg/drl-floating-output.jpg" alt="Floating DRL: square-like output with spikes" width="996" height="636" loading="lazy" decoding="async"></button><figcaption>Floating DRL: square-like output with spikes</figcaption></figure><figure class="rfig"><button class="zoom" type="button" aria-label="Enlarge: Active DRL: a clean output"><img src="../images/ecg/drl-active-output.jpg" alt="Active DRL: a clean output" width="1001" height="639" loading="lazy" decoding="async"></button><figcaption>Active DRL: a clean output</figcaption></figure></div>
+        <div class="rfig-pair"><figure class="rfig"><button class="zoom" type="button" aria-label="Enlarge: Body model used in simulation"><img src="../images/ecg/body-model.jpg" alt="Body model used in simulation" width="1600" height="765" loading="lazy" decoding="async"></button><figcaption>Body model used in simulation</figcaption></figure><figure class="rfig"><button class="zoom" type="button" aria-label="Enlarge: Driven-right-leg circuit"><img src="../images/ecg/drl-schematic.jpg" alt="Driven-right-leg circuit" width="1261" height="803" loading="lazy" decoding="async"></button><figcaption>Driven-right-leg circuit</figcaption></figure></div>
+      </section>
+
+      <section id="chain">
+        <h2>The full ECG chain</h2>
+        <p>Finally I connected every stage: instrumentation amplifier, filters, notch filter and active DRL. Compared with the earlier floating-DRL simulation, the output waveform was much smoother. The DRL gave the body a stable reference and the common-mode noise was cancelled instead of amplified.</p>
+        <figure class="rfig wide"><button class="zoom" type="button" aria-label="Enlarge: Complete ECG circuit test bench in Cadence"><img src="../images/ecg/ecg-chain-schematic.jpg" alt="Complete ECG circuit test bench in Cadence" width="1546" height="600" loading="lazy" decoding="async"></button><figcaption>Complete ECG circuit test bench in Cadence</figcaption></figure>
+      </section>
+
+      <section id="pcb">
+        <h2>PCB design in Altium</h2>
+        <p>I created schematic symbols and PCB footprints for the two main chips, the TLV521DCKT op amp and the AD620ARZ instrumentation amplifier. With those in place I drew the full schematic, laid out a two-layer board with top, bottom and mechanical layers, and checked the result in 3D. The board carries two coin-cell battery holders, the amplifier, the op amps, the passive components and pin headers.</p>
+        <div class="rfig-pair"><figure class="rfig"><button class="zoom" type="button" aria-label="Enlarge: Footprint built for the AD620ARZ"><img src="../images/ecg/lib-ad620.jpg" alt="Footprint built for the AD620ARZ" width="1600" height="805" loading="lazy" decoding="async"></button><figcaption>Footprint built for the AD620ARZ</figcaption></figure><figure class="rfig"><button class="zoom" type="button" aria-label="Enlarge: Footprint built for the TLV521DCKT"><img src="../images/ecg/lib-tlv521.jpg" alt="Footprint built for the TLV521DCKT" width="1600" height="810" loading="lazy" decoding="async"></button><figcaption>Footprint built for the TLV521DCKT</figcaption></figure></div>
+        <figure class="rfig wide"><button class="zoom" type="button" aria-label="Enlarge: Board schematic"><img src="../images/ecg/pcb-schematic.jpg" alt="Board schematic" width="1600" height="1236" loading="lazy" decoding="async"></button><figcaption>Board schematic</figcaption></figure>
+        <div class="rfig-pair"><figure class="rfig"><button class="zoom" type="button" aria-label="Enlarge: Top layer"><img src="../images/ecg/pcb-top.jpg" alt="Top layer" width="938" height="925" loading="lazy" decoding="async"></button><figcaption>Top layer</figcaption></figure><figure class="rfig"><button class="zoom" type="button" aria-label="Enlarge: Bottom layer"><img src="../images/ecg/pcb-bottom.jpg" alt="Bottom layer" width="940" height="939" loading="lazy" decoding="async"></button><figcaption>Bottom layer</figcaption></figure></div>
+        <div class="rfig-pair"><figure class="rfig"><button class="zoom" type="button" aria-label="Enlarge: 3D model of the finished board"><img src="../images/ecg/pcb-3d.jpg" alt="3D model of the finished board" width="841" height="817" loading="lazy" decoding="async"></button><figcaption>3D model of the finished board</figcaption></figure><figure class="rfig"><button class="zoom" type="button" aria-label="Enlarge: Board layout in Altium"><img src="../images/pcb-altium.jpg" alt="Board layout in Altium" width="1050" height="1400" loading="lazy" decoding="async"></button><figcaption>Board layout in Altium</figcaption></figure></div>
+      </section>
+
+      <section id="assembly">
+        <h2>Assembly and soldering</h2>
+        <p>The surface-mount parts are tiny, so assembly used two tools. Hot air reflowed most of the components without touching them. A soldering iron with a fine conical tip, at about 200 to 250 °C, handled the jobs that needed precision: cleaning up joint edges, connecting individual pins, and reworking parts.</p>
+        <ul>
+          <li><strong>Flux</strong> spreads heat evenly across a part and reduces thermal shock, which protects small components.</li>
+          <li><strong>Solder wick</strong> pulls away excess solder and clears bridges between pins.</li>
+          <li><strong>A clean tip</strong> matters. Wiping it on a wet sponge or coiled wire between joints keeps old, oxidised solder off the next one.</li>
+          <li><strong>A quick down-and-away motion</strong> makes a good joint between pin and pad without building up excess solder.</li>
+        </ul>
+        <p>Our process: a little flux on the pad, place the part with tweezers, heat it with the iron to tack it down, then check alignment and joint quality. We handled the parts carefully, since touch can cause shorts on components this small. One lesson came the hard way: we got minor burns, a reminder to respect hot-air and iron safety.</p>
+        <figure class="rfig narrow"><button class="zoom" type="button" aria-label="Enlarge: Soldering surface-mount components with flux"><img src="../images/pcb-soldering.jpg" alt="Soldering surface-mount components with flux" width="1050" height="1400" loading="lazy" decoding="async"></button><figcaption>Soldering surface-mount components with flux</figcaption></figure>
+      </section>
+
+      <section id="testing">
+        <h2>Testing on a live heart signal</h2>
+        <p>To test the finished board, I connected electrodes to my lab partner, measured their heartbeat through the board, and analysed the signal on an oscilloscope.</p>
+        <div class="rfig-pair"><figure class="rfig"><button class="zoom" type="button" aria-label="Enlarge: Measuring an ECG signal from the body through the board"><img src="../images/pcb-measuring.jpg" alt="Measuring an ECG signal from the body through the board" width="1070" height="1231" loading="lazy" decoding="async"></button><figcaption>Measuring an ECG signal from the body through the board</figcaption></figure><figure class="rfig"><button class="zoom" type="button" aria-label="Enlarge: The ECG signal on the oscilloscope"><img src="../images/pcb-scope.jpg" alt="The ECG signal on the oscilloscope" width="1057" height="1400" loading="lazy" decoding="async"></button><figcaption>The ECG signal on the oscilloscope</figcaption></figure></div>
+      </section>
+
+      <section id="problems">
+        <h2>Problems and fixes</h2>
+        <p>The first board didn't work straight away. Here's what went wrong, how we got it working, and what the next revision changes.</p>
+        <div class="pfx">
+          <div><h3>Problems</h3><ul>
+            <li>Some internal routing wasn't connected</li>
+            <li>The headphone jack's whole footprint sat on the board</li>
+            <li>The notch filter on the board was passive</li>
+            <li>Short-circuited components</li>
+            <li>Film built up on the board from wipes</li>
+          </ul></div>
+          <div><h3>How we got it working</h3><ul>
+            <li>Added external wires to bridge missing connections</li>
+            <li>Left the headphone jack floating</li>
+            <li>Tested connections with a multimeter</li>
+            <li>Used less solder paste</li>
+          </ul></div>
+          <div><h3>Changes for the next revision</h3><ul>
+            <li>Connect the routing properly across the whole board</li>
+            <li>Fix the audio jack placement</li>
+            <li>Make sure every component is available in the lab and connected properly</li>
+          </ul></div>
+        </div>
+        <figure class="rfig narrow"><button class="zoom" type="button" aria-label="Enlarge: The reworked board, with jumper wires bridging the missing connections"><img src="../images/ecg/board-rework.jpg" alt="The reworked board, with jumper wires bridging the missing connections" width="1200" height="1600" loading="lazy" decoding="async"></button><figcaption>The reworked board, with jumper wires bridging the missing connections</figcaption></figure>
+      </section>
+
+      <section id="learned">
+        <h2>What I learned</h2>
+        <!-- EDIT: these are drawn from the report. Rewrite them in your own words. -->
+        <ul>
+          <li><strong>Simulate before you solder.</strong> Every stage behaved as calculated in Cadence, so when the board misbehaved I knew to look at the layout and assembly, not the circuit design.</li>
+          <li><strong>Common-mode rejection is fragile.</strong> A 10% mismatch in one resistor nearly doubled the apparent gain. Matched components, and a DRL that fixes the problem at the body, matter more than raw gain.</li>
+          <li><strong>Check connectivity before ordering a board.</strong> The routing gaps on the first board could have been caught with a connectivity check in Altium.</li>
+          <li><strong>Design for the parts and tools you actually have.</strong> Choosing components available in the lab saves a redesign later.</li>
+        </ul>
+      </section>
+
+      <section id="picogrid">
+        <h2>At Picogrid: hot swap load switch</h2>
+        <p>During my summer 2024 internship at Picogrid in Los Angeles I designed a hot swap load switch from discrete components. A hot swap load switch lets you plug a device into, or pull it out of, a live power system without disrupting the supply or damaging the equipment. It controls how the device connects and disconnects, limits the surge of current when it's first plugged in, drains leftover charge when it's switched off, and stops power flowing the wrong way.</p>
+        <p>The target application was powering a Starlink dish from a solar panel in the field, where a brownout or a hot-plugged connector could otherwise damage the dish.</p>
+
+        <h3>Requirements</h3>
+        <table class="spec">
+          <tbody>
+            <tr><th scope="row">Input voltage</th><td>36 to 60 V</td></tr>
+            <tr><th scope="row">Current</th><td>20 A maximum, continuous</td></tr>
+            <tr><th scope="row">Reverse current</th><td>Blocked when the switch is off; allowed when it's on</td></tr>
+            <tr><th scope="row">Enable logic</th><td>0 to 3.3 V, the common microcontroller level</td></tr>
+            <tr><th scope="row">Protection</th><td>Over-voltage, under-voltage and over-current protection, plus soft start</td></tr>
+          </tbody>
+        </table>
+
+        <h3>Researching existing parts</h3>
+        <p>Before designing, I compared commercial hot swap switches and ranked the 40 features that appear most often in their datasheets. That told me which protections and specifications a credible design has to cover.</p>
+        <figure class="rfig wide"><button class="zoom" type="button" aria-label="Enlarge: The 40 most common features in hot swap switch datasheets"><img src="../images/pcb-hotswap-chart.jpg" alt="The 40 most common features in hot swap switch datasheets" width="1400" height="865" loading="lazy" decoding="async"></button><figcaption>The 40 most common features in hot swap switch datasheets</figcaption></figure>
+
+        <h3>Architecture</h3>
+        <p>I worked from the outside in. At level 0 the switch is a box with four connections: input voltage, output voltage, enable and ground. Level 1 splits it into protection, control logic, a charge pump, a gate driver and the main MOSFET. The full system architecture then adds current sensing and current limiting, and the detailed block diagrams map out every function: power-good, thermal shutdown, power sequencing, quick output discharge and reverse current limiting.</p>
+        <div class="rfig-pair"><figure class="rfig"><button class="zoom" type="button" aria-label="Enlarge: Level 0: the switch as a black box"><img src="../images/hotswap/hs-level0.jpg" alt="Level 0: the switch as a black box" width="600" height="322" loading="lazy" decoding="async"></button><figcaption>Level 0: the switch as a black box</figcaption></figure><figure class="rfig"><button class="zoom" type="button" aria-label="Enlarge: Level 1 block diagram"><img src="../images/hotswap/hs-level1.jpg" alt="Level 1 block diagram" width="781" height="483" loading="lazy" decoding="async"></button><figcaption>Level 1 block diagram</figcaption></figure></div>
+        <figure class="rfig wide"><button class="zoom" type="button" aria-label="Enlarge: System architecture"><img src="../images/hotswap/hs-architecture.jpg" alt="System architecture" width="1292" height="1112" loading="lazy" decoding="async"></button><figcaption>System architecture</figcaption></figure>
+        <div class="rfig-pair"><figure class="rfig"><button class="zoom" type="button" aria-label="Enlarge: Block diagram: power path, protection and output discharge"><img src="../images/hotswap/hs-block2.jpg" alt="Block diagram: power path, protection and output discharge" width="1382" height="732" loading="lazy" decoding="async"></button><figcaption>Block diagram: power path, protection and output discharge</figcaption></figure><figure class="rfig"><button class="zoom" type="button" aria-label="Enlarge: Block diagram: sensing, sequencing and fault handling"><img src="../images/hotswap/hs-block3.jpg" alt="Block diagram: sensing, sequencing and fault handling" width="1292" height="882" loading="lazy" decoding="async"></button><figcaption>Block diagram: sensing, sequencing and fault handling</figcaption></figure></div>
+
+        <h3>Circuit blocks, simulated in LTspice</h3>
+        <p>I designed and simulated each function on its own before combining them.</p>
+        <ul>
+          <li><strong>Charge pump.</strong> In a high-side switch, the N-channel MOSFET's gate has to sit above its source to turn fully on. Diodes D6 to D8 steer current so capacitors charge in stages and multiply the input voltage, giving the gate driver the voltage it needs.</li>
+          <li><strong>Inrush current limiting.</strong> When a load is first connected, its capacitors try to charge all at once. A pull-up resistor holds MOSFET M1 off at first; a control signal turns on M2, which pulls M1's gate down and switches it on in a controlled way, so the capacitors charge without a damaging surge.</li>
+          <li><strong>Under-voltage protection.</strong> A resistor divider scales down the input voltage and an op amp compares it with a reference, flagging when the supply is outside its safe range.</li>
+          <li><strong>Over-voltage protection.</strong> A Zener diode sets a stable reference. While the input is in range, the comparator output stays low and a P-channel MOSFET keeps the load connected. If the input rises past the threshold, the output goes high, turns the MOSFET off and disconnects the load.</li>
+          <li><strong>Over-current protection.</strong> A small sense resistor turns load current into a voltage. An op amp compares it with a reference set by a divider; above the threshold, its output changes state to trip the protection.</li>
+          <li><strong>Gate driver.</strong> A transistor stage amplifies the low-voltage control signal into one strong enough to charge and discharge the MOSFET gate quickly, with a diode guarding against reverse spikes. I also compared off-the-shelf high-side drivers such as the LT1910 and LTC1155.</li>
+        </ul>
+        <div class="rfig-pair"><figure class="rfig"><button class="zoom" type="button" aria-label="Enlarge: Charge pump"><img src="../images/hotswap/hs-charge-pump.jpg" alt="Charge pump" width="1392" height="676" loading="lazy" decoding="async"></button><figcaption>Charge pump</figcaption></figure><figure class="rfig"><button class="zoom" type="button" aria-label="Enlarge: Inrush current limiting"><img src="../images/hotswap/hs-inrush.jpg" alt="Inrush current limiting" width="1428" height="844" loading="lazy" decoding="async"></button><figcaption>Inrush current limiting</figcaption></figure></div>
+        <div class="rfig-pair"><figure class="rfig"><button class="zoom" type="button" aria-label="Enlarge: Under-voltage protection"><img src="../images/hotswap/hs-uvp.jpg" alt="Under-voltage protection" width="1386" height="784" loading="lazy" decoding="async"></button><figcaption>Under-voltage protection</figcaption></figure><figure class="rfig"><button class="zoom" type="button" aria-label="Enlarge: Over-voltage protection"><img src="../images/hotswap/hs-ovp.jpg" alt="Over-voltage protection" width="1194" height="650" loading="lazy" decoding="async"></button><figcaption>Over-voltage protection</figcaption></figure></div>
+        <div class="rfig-pair"><figure class="rfig"><button class="zoom" type="button" aria-label="Enlarge: Over-current protection"><img src="../images/hotswap/hs-ocp.jpg" alt="Over-current protection" width="1346" height="878" loading="lazy" decoding="async"></button><figcaption>Over-current protection</figcaption></figure><figure class="rfig"><button class="zoom" type="button" aria-label="Enlarge: Discrete gate driver"><img src="../images/hotswap/hs-gate-driver.jpg" alt="Discrete gate driver" width="1564" height="828" loading="lazy" decoding="async"></button><figcaption>Discrete gate driver</figcaption></figure></div>
+
+        <h3>Other functions in the design</h3>
+        <ul>
+          <li><strong>Quick output discharge</strong> connects the output to ground through a resistor when the switch turns off, so the output is always in a known state. It isn't suited to battery-powered loads, because it would slowly drain the battery.</li>
+          <li><strong>Reverse current protection:</strong> an op amp detects when the output rises above the input and disables the controller, with a second FET in series to block reverse current when the switch is off.</li>
+          <li><strong>Thermal shutdown</strong> turns the MOSFET off if it gets too hot, until it cools to a safe level.</li>
+          <li><strong>Power sequencing</strong> brings multiple supply rails up and down in a set order to protect sensitive parts.</li>
+        </ul>
+
+        <h3>Where it could be used</h3>
+        <p>Beyond the solar panel and Starlink dish, the same switch fits anywhere equipment has to be swapped without cutting power: replacing a solar inverter without taking the panels off the grid, upgrading a power module or network card in a live 5G base station, swapping faulty cells in an electric vehicle battery, replacing modules in a UPS, and changing batteries in medical equipment such as life support without shutting it down.</p>
+        <figure class="rfig narrow"><button class="zoom" type="button" aria-label="Enlarge: First application: between a solar panel and a Starlink dish"><img src="../images/hotswap/hs-application.jpg" alt="First application: between a solar panel and a Starlink dish" width="1022" height="176" loading="lazy" decoding="async"></button><figcaption>First application: between a solar panel and a Starlink dish</figcaption></figure>
+
+        <h3>Plan and next steps</h3>
+        <p>The plan for the rest of the internship was to move from ideal components to real component models in LTspice and tune them until they met every requirement (weeks 5 and 6), then draw the schematic and lay out the board in KiCad, order it and test it (week 7). The test plan covers thermal cycling, vibration, humidity, electrostatic discharge, and electromagnetic compatibility and immunity. The next version adds a charge controller to manage the Starlink dish's battery.</p>
+        <!-- EDIT: say how far it got: did the PCB get ordered and tested? What were the results? -->
+
+        <h3>At Picogrid</h3>
+        <div class="rfig-pair"><figure class="rfig"><button class="zoom" type="button" aria-label="Enlarge: In the lab at Picogrid, Los Angeles"><img src="../images/me-picogrid.jpg" alt="In the lab at Picogrid, Los Angeles" width="1400" height="753" loading="lazy" decoding="async"></button><figcaption>In the lab at Picogrid, Los Angeles</figcaption></figure><figure class="rfig"><button class="zoom" type="button" aria-label="Enlarge: The Picogrid team"><img src="../images/pcb-team.jpg" alt="The Picogrid team" width="1400" height="1050" loading="lazy" decoding="async"></button><figcaption>The Picogrid team</figcaption></figure></div>
+      </section>
+
+      <section id="references">
+        <h2>References</h2>
+        <ol class="refs">
+          <li>Rangayyan, R. M. (2002). <em>Biomedical Signal Analysis: A Case-Study Approach</em>. Wiley-IEEE Press.</li>
+          <li>Winter, B. B., &amp; Webster, J. G. (1983). Driven-right-leg circuit design. <em>IEEE Transactions on Biomedical Engineering</em>, BME-30(1), 62–66.</li>
+          <li>Malmivuo, J., &amp; Plonsey, R. (1995). <em>Bioelectromagnetism: Principles and Applications of Bioelectric and Biomagnetic Fields</em>. Oxford University Press.</li>
+          <li>Hamilton, P. S. (2002). Open source ECG analysis. <em>Computers in Cardiology</em>, 29, 101–104.</li>
+          <li>Tompkins, W. J. (1993). <em>Biomedical Digital Signal Processing: C-Language Examples and Laboratory Experiments for the IBM PC</em>. Prentice Hall.</li>
+          <li>ANSI/AAMI EC11:1991/(R)2007. <em>Diagnostic Electrocardiographic Devices</em>. Association for the Advancement of Medical Instrumentation.</li>
+          <li>Friesen, G. M., et al. (1990). A comparison of the noise sensitivity of nine QRS detection algorithms. <em>IEEE Transactions on Biomedical Engineering</em>, 37(1), 85–98.</li>
+        </ol>
+      </section>
+
+      </div>
+
+      <div class="post-body">
+        <h2>Files and resources</h2>
+        <!-- EDIT: add links, e.g. <li><a href="...">Altium project files</a></li> -->
+        <p class="soon-block">Coming soon</p>
+      </div>
+
+      <section class="log" aria-labelledby="log-title">
+        <h2 id="log-title">Project log</h2>
+        <p class="meta">Updates as the project grows, newest first.</p>
+        <!--
+          TO ADD AN ENTRY: copy the whole <article class="log-entry"> ... </article> block below,
+          paste it right here at the top, and change the date and text.
+        -->
+        <article class="log-entry">
+          <time datetime="2026-11-29">29 November 2026</time>
+          <h3>Published the full project report</h3>
+          <p>Wrote up the design, simulation, PCB, assembly and testing of the ECG board.</p>
+        </article>
+      </section>
+
+      <nav class="post-nav" aria-label="More projects">
+        <a href="rogue.html"><span>Previous project</span>Rogue Aerospace: NASA Student Launch</a>
+        <a href="lockheed.html"><span>Next project</span>Lunar rover charging station</a>
+      </nav>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <p>© 2026 Airin Haque</p>
+    <a href="../index.html">Back to home</a>
+  </footer>
+
+  <dialog class="lightbox" aria-label="Enlarged photo">
+    <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+    <img alt="">
+    <p class="lb-caption"></p>
+  </dialog>
+
+  <script src="../script.js" defer></script>
+</body>
+</html>

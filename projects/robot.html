@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Self-balancing robot | Airin Haque</title>
+  <meta name="description" content="How does changing the feedback controller affect how quickly and smoothly a two-wheeled robot regains its balance after a push?">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 2c4 4 6 9 6 15v6h-12v-6c0-6 2-11 6-15z' fill='%231C67E3'/><path d='M10 19l-4 7h4zM22 19l4 7h-4z' fill='%23FC3D21'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <a class="wordmark" href="../index.html#top">Airin Haque</a>
+    <nav aria-label="Main">
+      <a href="../index.html#projects">Projects</a>
+      <a href="../index.html#academics">Academics</a>
+      <a href="../index.html#awards">Awards</a>
+      <a href="../index.html#cad">CAD</a>
+      <a href="https://www.instagram.com/alepha.studio/" target="_blank" rel="noopener">Art</a>
+      <a href="../index.html#contact">Contact</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <article class="post">
+      <a class="back" href="../index.html#robot">Back to Projects</a>
+      <p class="area">Control systems</p>
+      <h1>Self-balancing robot</h1>
+      <p class="meta">Controls project</p>
+      <p class="post-lede">How does changing the feedback controller affect how quickly and smoothly a two-wheeled robot regains its balance after a push?</p>
+      <div class="post-cover"><figure><button class="zoom" type="button" aria-label="Enlarge: The two-wheeled robot"><img src="../images/robot.jpg" alt="The two-wheeled robot" width="1400" height="1286" loading="lazy" decoding="async"></button><figcaption>The two-wheeled robot</figcaption></figure></div>
+
+      <div class="post-body">
+        <h2>Project details</h2>
+        <p>An MPU6050 sensor gives accelerometer and gyroscope readings, and a complementary filter combines the two into a tilt angle. I compared proportional (P), PI and PID control on the same robot. P pulls it back toward vertical, I removes any leftover offset, and D damps the swing so it doesn&#x27;t overshoot. The derivative term is what makes it settle.</p>
+        <!-- EDIT: go deeper here. How does it work? What did you design and why? What went wrong and how did you fix it? -->
+        
+        <dl class="stats"><div><dt>5.6°</dt><dd>peak tilt after a push</dd></div><div><dt>≈ 3 s</dt><dd>to get back to balance</dd></div></dl>
+      </div>
+
+      <div class="gallery post-gallery"><figure><button class="zoom" type="button" aria-label="Enlarge: The robot&#x27;s electronics: motor drivers, breadboard and microcontroller under the two geared motors"><img src="../images/robot-build-front.jpg" alt="The robot&#x27;s electronics: motor drivers, breadboard and microcontroller under the two geared motors" width="1050" height="1400" loading="lazy" decoding="async"></button><figcaption>The robot&#x27;s electronics: motor drivers, breadboard and microcontroller under the two geared motors</figcaption></figure><figure><button class="zoom" type="button" aria-label="Enlarge: Top view of the wiring"><img src="../images/robot-build-top.jpg" alt="Top view of the wiring" width="1050" height="1400" loading="lazy" decoding="async"></button><figcaption>Top view of the wiring</figcaption></figure><figure><button class="zoom" type="button" aria-label="Enlarge: Sensing electronics with the MPU6050"><img src="../images/robot-electronics.jpg" alt="Sensing electronics with the MPU6050" width="580" height="762" loading="lazy" decoding="async"></button><figcaption>Sensing electronics with the MPU6050</figcaption></figure><figure class="fit"><button class="zoom" type="button" aria-label="Enlarge: Tilt angle with P only"><img src="../images/robot-p.jpg" alt="Tilt angle with P only" width="1400" height="1179" loading="lazy" decoding="async"></button><figcaption>Tilt angle with P only</figcaption></figure><figure class="fit"><button class="zoom" type="button" aria-label="Enlarge: Tilt angle with PI"><img src="../images/robot-pi.jpg" alt="Tilt angle with PI" width="1400" height="1165" loading="lazy" decoding="async"></button><figcaption>Tilt angle with PI</figcaption></figure><figure class="fit"><button class="zoom" type="button" aria-label="Enlarge: Tilt angle with PID: the derivative term makes it settle"><img src="../images/robot-pid.jpg" alt="Tilt angle with PID: the derivative term makes it settle" width="1400" height="1200" loading="lazy" decoding="async"></button><figcaption>Tilt angle with PID: the derivative term makes it settle</figcaption></figure><figure class="fit"><button class="zoom" type="button" aria-label="Enlarge: Pushed, it recovers in about three seconds"><img src="../images/robot-push.jpg" alt="Pushed, it recovers in about three seconds" width="1400" height="1166" loading="lazy" decoding="async"></button><figcaption>Pushed, it recovers in about three seconds</figcaption></figure><figure class="fit"><button class="zoom" type="button" aria-label="Enlarge: PID feedback loop"><img src="../images/robot-pid-diagram.jpg" alt="PID feedback loop" width="626" height="274" loading="lazy" decoding="async"></button><figcaption>PID feedback loop</figcaption></figure></div>
+
+      <div class="post-body">
+        <h2>What I learned</h2><p>The PID controller is what let the robot recover: the proportional term pushed it back toward upright, the integral term removed the leftover lean, and the derivative term damped the swing, so after a push it settled back into balance in about three seconds instead of oscillating.</p>
+
+        <h2>Files and resources</h2>
+        <!-- EDIT: add links, e.g. <li><a href="https://github.com/...">Flight computer code</a></li> -->
+        <p class="soon-block">Coming soon</p>
+      </div>
+
+      <!--
+        TO ADD A PROJECT LOG: paste this section here and add entries, newest at the top.
+        <section class="log" aria-labelledby="log-title">
+          <h2 id="log-title">Project log</h2>
+          <p class="meta">Updates as the project grows, newest first.</p>
+          <article class="log-entry">
+            <time datetime="2027-01-15">15 January 2027</time>
+            <h3>Title of the update</h3>
+            <p>What you worked on, what you found out, and what's next.</p>
+          </article>
+        </section>
+      -->
+
+      <nav class="post-nav" aria-label="More projects">
+        <a href="lockheed.html"><span>Previous project</span>Lunar rover charging station</a>
+        <a href="capstone.html"><span>Next project</span>Cuffless blood pressure monitoring with dual-PPG</a>
+      </nav>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <p>© 2026 Airin Haque</p>
+    <a href="../index.html">Back to home</a>
+  </footer>
+
+  <dialog class="lightbox" aria-label="Enlarged photo">
+    <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+    <img alt="">
+    <p class="lb-caption"></p>
+  </dialog>
+
+  <script src="../script.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cuffless blood pressure monitoring with dual-PPG | Airin Haque</title>
+  <meta name="description" content="A wearable that tracks blood pressure without a cuff. Two optical pulse sensors sit 27 mm apart over the radial artery, and the delay between them, the local pulse transit time, shortens as blood pressure rises.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 2c4 4 6 9 6 15v6h-12v-6c0-6 2-11 6-15z' fill='%231C67E3'/><path d='M10 19l-4 7h4zM22 19l4 7h-4z' fill='%23FC3D21'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <a class="wordmark" href="../index.html#top">Airin Haque</a>
+    <nav aria-label="Main">
+      <a href="../index.html#projects">Projects</a>
+      <a href="../index.html#academics">Academics</a>
+      <a href="../index.html#awards">Awards</a>
+      <a href="../index.html#cad">CAD</a>
+      <a href="https://www.instagram.com/alepha.studio/" target="_blank" rel="noopener">Art</a>
+      <a href="../index.html#contact">Contact</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <article class="post report-page">
+      <a class="back" href="../index.html#capstone">Back to Projects</a>
+      <p class="area">Project report</p>
+      <h1>Cuffless blood pressure monitoring with dual-PPG</h1>
+      <p class="post-lede">A wearable that estimates blood pressure from the pulse delay between two optical sensors, with no cuff and no ECG electrodes.</p>
+      <div class="post-cover"><figure><button class="zoom" type="button" aria-label="Enlarge: The finished device in its 3D-printed enclosure"><img src="../images/capstone/cover.jpg" alt="The finished device in its 3D-printed enclosure" width="875" height="342" loading="lazy" decoding="async"></button><figcaption>The finished device in its 3D-printed enclosure</figcaption></figure></div>
+
+      <dl class="facts">
+        <div><dt>Team</dt><dd>Youssef Ben Arab, Maulen Mukhatbek, Airin Haque Anika</dd></div>
+        <div><dt>Advisors</dt><dd>Prof. Sohmyung Ha, Dr. Vega Pradana Rachim</dd></div>
+        <div><dt>Where</dt><dd>NYU Abu Dhabi, Senior Design Capstone, 2025–2026</dd></div>
+        <div><dt>Key parts</dt><dd>Two MAX86916 PPG sensors, nRF52840 (NINA-B306) with Bluetooth Low Energy</dd></div>
+      </dl>
+
+      <nav class="toc" aria-label="Contents">
+        <h2>Contents</h2>
+        <ol>
+          <li><a href="#summary">Summary</a></li>
+          <li><a href="#problem">The problem with blood pressure cuffs</a></li>
+          <li><a href="#sota">What already exists</a></li>
+          <li><a href="#goal">Goal and design constraints</a></li>
+          <li><a href="#design">How it works: local pulse transit time</a></li>
+          <li><a href="#hardware">Hardware, in three iterations</a></li>
+          <li><a href="#software">Software and firmware</a></li>
+          <li><a href="#processing">Signal processing</a></li>
+          <li><a href="#ptt">Measuring local PTT and extracting features</a></li>
+          <li><a href="#experiment">Experiment</a></li>
+          <li><a href="#results">Results</a></li>
+          <li><a href="#next">Discussion and next steps</a></li>
+          <li><a href="#role">My role</a></li>
+        </ol>
+      </nav>
+
+      <div class="report">
+
+      <section id="summary">
+        <h2>Summary</h2>
+        <p>Blood pressure changes from minute to minute, but a cuff only catches a snapshot. This project builds a small wearable that could track it continuously, without a cuff and without ECG electrodes.</p>
+        <p>The device places two optical pulse sensors (photoplethysmography, or PPG) 27 mm apart along the radial artery and samples them in sync at 800 Hz. The tiny delay between the pulse reaching the first and second sensor, the local pulse transit time (PTT), shortens as blood pressure rises. We built the hardware in three iterations, wrote the firmware and a Bluetooth web app, designed a signal-processing pipeline, and ran a first experiment against a clinical cuff. As blood pressure went up, local PTT went down, the relationship the physics predicts.</p>
+        <p><a href="https://wp.nyu.edu/abudhabi-engcapstones2026/group-03-wearable-cuffless-blood-pressure-multimodal-biosignals/">Project page on NYU Abu Dhabi Engineering Capstones 2026</a> · <a href="../files/capstone-poster.pdf">Download the poster (PDF)</a></p>
+      </section>
+
+      <section id="problem">
+        <h2>The problem with blood pressure cuffs</h2>
+        <p>Cardiovascular disease causes around 18 million deaths a year, and high blood pressure (hypertension) is its main risk factor that can be changed. Yet much of what matters about blood pressure, such as surges at night, "white-coat" spikes at the doctor's, and dips after meals, goes unnoticed, because monitoring relies on cuffs. Cuffs have three core limitations:</p>
+        <ul>
+          <li><strong>They're intrusive.</strong> Inflating a cuff at night breaks up sleep and itself raises blood pressure.</li>
+          <li><strong>They're intermittent.</strong> A reading every 15 to 30 minutes misses beat-to-beat changes and short hypertensive episodes.</li>
+          <li><strong>They're bulky.</strong> A cuff is rigid and uncomfortable, so it doesn't suit continuous wear during sleep, exercise or daily life.</li>
+        </ul>
+        <figure class="rfig wide"><button class="zoom" type="button" aria-label="Enlarge: Three core limitations of conventional blood pressure monitoring"><img src="../images/capstone/problem.jpg" alt="Three core limitations of conventional blood pressure monitoring" width="1435" height="700" loading="lazy" decoding="async"></button><figcaption>Three core limitations of conventional blood pressure monitoring</figcaption></figure>
+      </section>
+
+      <section id="sota">
+        <h2>What already exists</h2>
+        <ul>
+          <li><strong>ECG plus PPG (pulse transit time):</strong> needs two electrodes on the body as well as an optical sensor, so it's bulky, sensitive to motion and impractical for daily wear.</li>
+          <li><strong>Single-site PPG with machine learning:</strong> uses only the shape of the pulse, so it's sensitive to skin tone and contact pressure and has no direct timing measure of how stiff the arteries are.</li>
+          <li><strong>Tonometry and ultrasound:</strong> accurate, but they need a trained operator and aren't wearable.</li>
+          <li><strong>Commercial smartwatches:</strong> need regular re-calibration against a cuff, which defeats the point of continuous monitoring.</li>
+        </ul>
+        <p><strong>The gap:</strong> no compact, electrode-free device that can be worn continuously measures a true pulse-transit-timing feature from a single site on the body.</p>
+      </section>
+
+      <section id="goal">
+        <h2>Goal and design constraints</h2>
+        <p>Build a non-invasive wearable that captures two PPG signals from closely spaced points on an artery, extracts the local pulse transit time, and maps it to systolic and diastolic blood pressure. That removes the ECG that classic methods need, while keeping a true timing-based measurement.</p>
+        <table class="spec">
+          <tbody>
+            <tr><th scope="row">Signal quality</th><td>Sample PPG in the 0.5 to 100 Hz band with enough signal-to-noise ratio to see the pulse shape</td></tr>
+            <tr><th scope="row">Synchronous sampling</th><td>Both PPG channels share one timebase, using the MAX86916's FIFO buffers</td></tr>
+            <tr><th scope="row">Memory</th><td>The nRF52840 (NINA-B306) has 1 MB flash and 256 KB RAM, which limits how much data it can hold</td></tr>
+            <tr><th scope="row">Battery life</th><td>At least 12 to 24 hours on one charge, using Bluetooth Low Energy and microcontroller sleep states</td></tr>
+            <tr><th scope="row">Standards</th><td>AAMI/ISO 81060-2 accuracy (mean error within ±5 mmHg, standard deviation within 8 mmHg) and IEC 60601 safety</td></tr>
+            <tr><th scope="row">Form factor</th><td>Conformal, biocompatible and comfortable for continuous wear</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="design">
+        <h2>How it works: local pulse transit time</h2>
+        <p>Each heartbeat sends a pressure wave down the arteries. The higher the blood pressure, the stiffer the artery wall and the faster that wave travels. Two medical-grade reflective optical sensors sit along the radial artery at a fixed, short distance. Because both see the same pulse a fraction of a second apart, the delay between them gives the wave's travel time over that distance with no ECG needed as a reference.</p>
+        <figure class="rfig wide"><button class="zoom" type="button" aria-label="Enlarge: Local PTT is measured between two closely spaced sensors over the radial artery"><img src="../images/capstone/local-ptt.jpg" alt="Local PTT is measured between two closely spaced sensors over the radial artery" width="910" height="205" loading="lazy" decoding="async"></button><figcaption>Local PTT is measured between two closely spaced sensors over the radial artery</figcaption></figure>
+        <p>We designed the same dual-sensor idea in two wearable forms: a wrist band, and a ring worn on the index finger.</p>
+        <figure class="rfig wide"><button class="zoom" type="button" aria-label="Enlarge: Dual-PPG design as a wrist wearable and a ring wearable"><img src="../images/capstone/wearables.jpg" alt="Dual-PPG design as a wrist wearable and a ring wearable" width="1435" height="275" loading="lazy" decoding="async"></button><figcaption>Dual-PPG design as a wrist wearable and a ring wearable</figcaption></figure>
+      </section>
+
+      <section id="hardware">
+        <h2>Hardware, in three iterations</h2>
+        <h3>1. First signal acquisition</h3>
+        <p><strong>Iteration 1</strong> was a custom PCB with two MAX86916 PPG sensors wired to an Arduino Nano 33 BLE. Its only job was to prove we could see the pulse transit time across two PPG channels. <strong>Iteration 2</strong> put the whole system on a 30 × 30 mm board with an onboard NINA-B306 module (nRF52840) and a 3D-printed enclosure for stable, repeatable skin contact.</p>
+        <figure class="rfig wide"><button class="zoom" type="button" aria-label="Enlarge: Iteration 1 with an Arduino (left) and iteration 2 with the NINA-B306 module (right)"><img src="../images/capstone/iterations.jpg" alt="Iteration 1 with an Arduino (left) and iteration 2 with the NINA-B306 module (right)" width="1450" height="255" loading="lazy" decoding="async"></button><figcaption>Iteration 1 with an Arduino (left) and iteration 2 with the NINA-B306 module (right)</figcaption></figure>
+        <h3>2. Flexible variant and miniaturisation</h3>
+        <p>A flexible two-layer variant wraps around a 120 mAh LiPo battery, giving a lower-cost board that conforms to the wrist or finger. <strong>Iteration 3</strong> shrank the rigid board to 30 × 25 mm for finger-worn sensing, kept the 27 mm sensor spacing that reliable local PTT needs, and added a charging chip so it runs on its own from a 120 to 300 mAh LiPo charged over micro-USB.</p>
+        <figure class="rfig wide"><button class="zoom" type="button" aria-label="Enlarge: Flexible PCB variant (left) and the finger-worn iteration 3 board (right)"><img src="../images/capstone/flex-iteration3.jpg" alt="Flexible PCB variant (left) and the finger-worn iteration 3 board (right)" width="1450" height="270" loading="lazy" decoding="async"></button><figcaption>Flexible PCB variant (left) and the finger-worn iteration 3 board (right)</figcaption></figure>
+        <h3>3. Final assembled hardware</h3>
+        <p>The enclosure, shown at the top of this page, is 3D-printed in skin-safe resin, with two recessed optical windows lined up with the sensors at the fixed 27 mm spacing. A smart-ring version explores the same electronics in a smaller form.</p>
+        <figure class="rfig narrow"><button class="zoom" type="button" aria-label="Enlarge: The smart-ring form factor"><img src="../images/capstone/ring.jpg" alt="The smart-ring form factor" width="305" height="318" loading="lazy" decoding="async"></button><figcaption>The smart-ring form factor</figcaption></figure>
+      </section>
+
+      <section id="software">
+        <h2>Software and firmware</h2>
+        <p>Custom drivers for the MAX86916 control the LED currents, pulse widths, sampling rate and FIFO. The two channels are synchronised at the sensor itself: each MAX86916 buffers samples in its own FIFO. A Bluetooth web app sets up each recording, streams the signals live, and uploads tagged recordings to an online database.</p>
+        <figure class="rfig wide"><button class="zoom" type="button" aria-label="Enlarge: The Bluetooth web app streaming live (left) and the dashboard of tagged recordings (right)"><img src="../images/capstone/software.jpg" alt="The Bluetooth web app streaming live (left) and the dashboard of tagged recordings (right)" width="1450" height="495" loading="lazy" decoding="async"></button><figcaption>The Bluetooth web app streaming live (left) and the dashboard of tagged recordings (right)</figcaption></figure>
+      </section>
+
+      <section id="processing">
+        <h2>Signal processing</h2>
+        <p>Every recording goes through the same pipeline before local PTT is estimated:</p>
+        <ol class="chain chain-4">
+          <li><strong>Raw PPG</strong><span>Both channels, sampled at 800 Hz</span></li>
+          <li><strong>Trim</strong><span>Drop the first 3 seconds while the signal settles</span></li>
+          <li><strong>Band-pass filter</strong><span>0.5 to 5 Hz</span></li>
+          <li><strong>Normalise and invert</strong><span>So pulses line up for comparison</span></li>
+        </ol>
+        <p>The band-pass filter removes slow baseline drift and high-frequency noise while keeping the shape of each pulse.</p>
+        <figure class="rfig wide"><button class="zoom" type="button" aria-label="Enlarge: A PPG channel before (left) and after (right) band-pass filtering"><img src="../images/capstone/filtering.jpg" alt="A PPG channel before (left) and after (right) band-pass filtering" width="1420" height="206" loading="lazy" decoding="async"></button><figcaption>A PPG channel before (left) and after (right) band-pass filtering</figcaption></figure>
+      </section>
+
+      <section id="ptt">
+        <h2>Measuring local PTT and extracting features</h2>
+        <p>Local PTT is estimated for each beat by cross-correlating the proximal signal x<sub>1</sub>[n] with the distal signal x<sub>2</sub>[n]. The lag that lines them up best is the pulse delay between the two sensors:</p>
+        <div class="eq">k* = arg max<sub>k</sub> Σ<sub>n</sub> x<sub>1</sub>[n] · x<sub>2</sub>[n + k] &nbsp;&nbsp;&nbsp; Local PTT = k* / f<sub>s</sub>, &nbsp; f<sub>s</sub> = 800 Hz</div>
+        <p>Cross-correlation gave the most consistent beat-to-beat values across our recordings, so we adopted it as our only local PTT estimator.</p>
+        <figure class="rfig wide"><button class="zoom" type="button" aria-label="Enlarge: Two synchronous PPG channels, showing the delay between them used to compute local PTT"><img src="../images/capstone/ptt-signals.jpg" alt="Two synchronous PPG channels, showing the delay between them used to compute local PTT" width="1090" height="268" loading="lazy" decoding="async"></button><figcaption>Two synchronous PPG channels, showing the delay between them used to compute local PTT</figcaption></figure>
+        <h3>Features extracted for each beat</h3>
+        <ul>
+          <li><strong>Timing:</strong> local PTT and its variability</li>
+          <li><strong>Rate:</strong> heart rate and heart rate variability (RMSSD)</li>
+          <li><strong>Pulse shape:</strong> amplitude, rise time, width, area under the curve and augmentation index</li>
+        </ul>
+        <p>Each recording is stored with the participant's ID, age, sex, height and weight, the raw PPG from both channels, skin temperature, and the cuff's systolic and diastolic readings, ready for training a machine-learning model.</p>
+      </section>
+
+      <section id="experiment">
+        <h2>Experiment</h2>
+        <h3>Testing criteria</h3>
+        <ul>
+          <li>Mean error against the cuff within 5 mmHg, with a standard deviation within 8 mmHg (inspired by ISO 81060-2)</li>
+          <li>Both PPG channels sampled in sync at 800 Hz with enough signal-to-noise ratio</li>
+          <li>Local PTT follows the Moens–Korteweg trend as blood pressure changes: higher pressure, shorter PTT</li>
+        </ul>
+        <h3>Data collection protocol</h3>
+        <p>Reference blood pressure came from a clinical-grade cuff (oscillometric) monitor. The participant rests for at least 5 minutes; we take a cuff reading; immediately afterwards they place a finger on the dual-PPG device and we record about 30 seconds of synchronised signals; the recording is tagged with the cuff values, temperature, time and condition and uploaded; then we repeat for the next condition.</p>
+        <figure class="rfig wide"><button class="zoom" type="button" aria-label="Enlarge: Data collection protocol and a live experiment session"><img src="../images/capstone/protocol.jpg" alt="Data collection protocol and a live experiment session" width="1450" height="308" loading="lazy" decoding="async"></button><figcaption>Data collection protocol and a live experiment session</figcaption></figure>
+      </section>
+
+      <section id="results">
+        <h2>Results</h2>
+        <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>Condition</th><th>Systolic (mmHg)</th><th>Diastolic (mmHg)</th><th>Local PTT (ms)</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Rest</th><td>123</td><td>70</td><td>45.5</td></tr>
+            <tr><th scope="row">Recovery</th><td>128</td><td>82</td><td>35.0</td></tr>
+            <tr><th scope="row">After exercise</th><td>135</td><td>66</td><td>19.0</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <p class="meta">Cuff blood pressure paired with local PTT (cross-correlation, 800 Hz) at rest, during recovery and after exercise.</p>
+        <ul>
+          <li><strong>Higher pressure, shorter delay.</strong> As systolic pressure rose from 123 to 135 mmHg, local PTT fell from 45.5 to 19.0 ms, consistent with the Moens–Korteweg relationship.</li>
+          <li><strong>Cross-correlation worked best,</strong> giving the tightest pulse-to-pulse estimates on clean segments.</li>
+          <li><strong>Timing resolution is a limit.</strong> At 800 Hz each sample is 1.25 ms; raising the rate to 1,000 Hz in the next revision will sharpen the estimates.</li>
+          <li><strong>The dataset is still small,</strong> so these results are preliminary and not yet statistically conclusive.</li>
+        </ul>
+      </section>
+
+      <section id="next">
+        <h2>Discussion and next steps</h2>
+        <p>We delivered a working dual-PPG platform, a complete processing pipeline, and early evidence of the expected inverse relationship between local PTT and blood pressure. That is a credible basis for continuous, wearable, cuffless monitoring. Compared with existing approaches, it removes the ECG electrodes classic PTT methods need while keeping a true timing-based measurement in a single compact wearable.</p>
+        <ul>
+          <li>Raise the sampling rate from 800 Hz to 1,000 Hz for finer PTT resolution</li>
+          <li>Collect more data across a wider blood pressure range with the final prototype</li>
+          <li>Train machine-learning models that estimate systolic and diastolic pressure from local PTT and pulse-shape features</li>
+          <li>Run the whole pipeline on the device itself, within the nRF52840's memory</li>
+          <li>Pursue formal ISO 81060-2 validation</li>
+        </ul>
+      </section>
+
+      <section id="role">
+        <h2>My role</h2>
+        <p>This was a three-person team project. My part covered the research behind the design and bringing the hardware to life:</p>
+        <ul>
+          <li><strong>Research:</strong> reviewing existing cuffless blood pressure methods and the physiology of pulse transit time, which shaped the problem definition and the dual-PPG approach.</li>
+          <li><strong>PCB troubleshooting:</strong> debugging the boards across the hardware iterations to get both PPG channels working reliably.</li>
+          <li><strong>Soldering:</strong> assembling the boards by hand, including the small surface-mount sensor and module parts.</li>
+          <li><strong>Testing:</strong> checking the assembled hardware and helping run the recordings against the reference cuff.</li>
+        </ul>
+        <p>We thank our advisors Prof. Sohmyung Ha and Dr. Vega Pradana Rachim, the NYU Abu Dhabi Engineering Division for the Capstone Fund, and the lab staff and volunteers who contributed to this work.</p>
+      </section>
+
+      </div>
+
+      <div class="post-body">
+        <h2>Files and resources</h2>
+        <!-- EDIT: add links, e.g. <li><a href="...">Altium project files</a></li> -->
+        <ul class="resources"><li><a href="https://wp.nyu.edu/abudhabi-engcapstones2026/group-03-wearable-cuffless-blood-pressure-multimodal-biosignals/">Project page, NYU Abu Dhabi Engineering Capstones 2026</a></li><li><a href="../files/capstone-poster.pdf">Capstone poster (PDF)</a></li></ul>
+      </div>
+
+      <section class="log" aria-labelledby="log-title">
+        <h2 id="log-title">Project log</h2>
+        <p class="meta">Updates as the project grows, newest first.</p>
+        <!--
+          TO ADD AN ENTRY: copy the whole <article class="log-entry"> ... </article> block below,
+          paste it right here at the top, and change the date and text.
+        -->
+        <article class="log-entry">
+          <time datetime="2026-11-29">29 November 2026</time>
+          <h3>Published the project report</h3>
+          <p>Wrote up the hardware, software, signal processing and first experimental results.</p>
+        </article>
+      </section>
+
+      <nav class="post-nav" aria-label="More projects">
+        <a href="robot.html"><span>Previous project</span>Self-balancing robot</a>
+        <a href="justitia.html"><span>Next project</span>(269) Justitia stellar occultation campaign</a>
+      </nav>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <p>© 2026 Airin Haque</p>
+    <a href="../index.html">Back to home</a>
+  </footer>
+
+  <dialog class="lightbox" aria-label="Enlarged photo">
+    <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+    <img alt="">
+    <p class="lb-caption"></p>
+  </dialog>
+
+  <script src="../script.js" defer></script>
+</body>
+</html>
